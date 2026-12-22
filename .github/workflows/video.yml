@@ -1,0 +1,15 @@
+name: Video Banao
+on:
+  workflow_dispatch:
+jobs:
+  banao:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - run: pip install pillow
+      - run: python Main.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: video.mp4
