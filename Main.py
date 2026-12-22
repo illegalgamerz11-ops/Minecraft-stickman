@@ -1,92 +1,66 @@
 from PIL import Image, ImageDraw, ImageFont
-import subprocess, os, math
+import subprocess, os, math, random, time
+random.seed(time.time())
+kahani=random.choice(["Laal vs Hara Bedwars","Peela Gir Gaya","Neela Dar Gaya","Bedwa Tut Gaya","Noob Se Pro","Raat Ko Zombie Aaya","Aalu Paratha Ladai"])
+style=random.choice(["din","raat","barish","lava"])
+W,H,FPS,DUR=1280,720,15,45
+BIG=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",42)
+NAME=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",30)
+themes={"din":((110,190,255),(95,180,70)),"raat":((18,18,55),(45,110,60)),
+"barish":((80,95,120),(60,140,70)),"lava":((70,25,20),(90,90,90))}
+sky,grass=themes[style]
+RED,BLUE,GREEN,YELLOW=(255,45,45),(40,180,255),(60,220,80),(255,210,30)
+roasts=["Abe tu noob bada, ghar ja!","Tohar bedwa aaj tuti!","Aalu paratha kha ke aa!","Humse ladba? Sapna dekha!","Arey maiya, gir gaili!","Tu hi humar asli dost bada...","Rona band kar, ladai kar!"]
+random.shuffle(roasts)
+names=[("LAAL",RED),("HARA",GREEN),("LAAL",RED),("NEELA",BLUE),("PEELA",YELLOW),("NEELA",BLUE),("LAAL",RED)]
+dialogues=[(i*6,(i+1)*6,f"{n}: {r}",c) for i,((n,c),r) in enumerate(zip(names,roasts))]
+dialogues.append((42,45,kahani.upper(),(255,255,255)))
+clouds=[(random.randint(0,1200),random.randint(40,160)) for _ in range(6)]
 
-W, H, FPS, DURATION = 1280, 720, 12, 60
-try:
-    BIG = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 54)
-    SMALL = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 34)
-except:
-    BIG = SMALL = ImageFont.load_default()
+def block(d,x,y):
+    d.rectangle([x,y,x+40,y+40],fill=(120,82,45),outline=(70,45,25))
+    d.rectangle([x,y,x+40,y+12],fill=grass)
+def island(d,x,y,n):
+    for i in range(n): block(d,x+i*40,y)
+    for i in range(1,n-1): block(d,x+i*40,y+40)
+def stick(d,x,y,color,swing):
+    d.ellipse([x-34,y-190,x+34,y-122],fill=color)
+    d.line([x,y-122,x,y-48],fill=color,width=20)
+    d.line([x,y-100,x+58,y-62+swing],fill=color,width=16)
+    d.line([x,y-100,x-50,y-58-swing],fill=color,width=16)
+    s=30 if swing>0 else -30
+    d.line([x,y-48,x+s,y],fill=color,width=16); d.line([x,y-48,x-s,y],fill=color,width=16)
+    d.line([x+58,y-62+swing,x+118,y-128+swing],fill=(220,220,220),width=9)
 
-scenes = [
-    ("NOOB SPAWN HUA", (135,206,235), "day"),
-    ("LAKDI KAATI, GHAR BANAYA", (255,180,90), "house"),
-    ("RAAT KO ZOMBIE AA GAYE!", (15,15,45), "zombie"),
-    ("CAVE ME IRON MILA", (35,30,30), "cave"),
-    ("DIAMOND MILA! LAVA SE BACHA", (60,25,20), "lava"),
-    ("PRO BAN GAYA", (135,206,235), "pro"),
-]
-
-def stick(d, x, y, color="black", swing=0, sword=False):
-    d.ellipse([x-38,y-200,x+38,y-124], outline=color, width=9)
-    d.line([x,y-124,x,y-45], fill=color, width=9)
-    d.line([x,y-105,x+65,y-65+swing], fill=color, width=9)
-    d.line([x,y-105,x-55,y-60-swing], fill=color, width=9)
-    s = 34 if swing > 0 else -34
-    d.line([x,y-45,x+s,y], fill=color, width=9)
-    d.line([x,y-45,x-s,y], fill=color, width=9)
-    if sword:
-        d.line([x+65,y-65+swing,x+125,y-130+swing], fill=(80,220,255), width=10)
+os.makedirs("frames",exist_ok=True)
+for frame in range(DUR*FPS):
+    t=frame/FPS; img=Image.new("RGB",(W,H),sky); d=ImageDraw.Draw(img)
+    if style=="raat":
+        d.ellipse([1120,35,1200,115],fill=(240,240,220))
+        for i in range(60): d.ellipse([(i*197)%W,(i*89)%300,(i*197)%W+4,(i*89)%300+4],fill="white")
+    elif style=="lava":
+        d.rectangle([0,640,W,720],fill=(255,90,0))
     else:
-        d.line([x+65,y-65+swing,x+105,y-115+swing], fill=(130,85,40), width=8)
-
-os.makedirs("frames", exist_ok=True)
-total = DURATION * FPS
-per = total // len(scenes)
-
-for frame in range(total):
-    idx = min(frame // per, len(scenes)-1)
-    title, sky, kind = scenes[idx]
-    img = Image.new("RGB", (W,H), sky)
-    d = ImageDraw.Draw(img)
-
-    if kind in ("day","house","pro"):
-        d.ellipse([1080,110,1180,210], fill=(255,220,60))
-    if kind == "zombie":
-        d.ellipse([1080,110,1160,190], fill=(240,240,220))
-
-    # zameen
-    ground = (70,70,70) if kind in ("cave","lava") else (90,180,70)
-    dirt = (45,45,45) if kind in ("cave","lava") else (101,67,33)
-    for bx in range(0,W,80):
-        d.rectangle([bx,520,bx+78,598], fill=ground, outline=(0,0,0))
-        for by in (600,680):
-            d.rectangle([bx,by,bx+78,by+78], fill=dirt, outline=(0,0,0))
-
-    x = 220 + (frame*4) % 650
-    swing = int(28*math.sin(frame/3))
-
-    if kind == "house":
-        d.rectangle([850,340,1150,520], fill=(160,110,60), outline="black", width=5)
-        d.polygon([(820,340),(985,240),(1180,340)], fill=(120,60,30))
-        d.rectangle([950,420,1020,520], fill=(80,50,25))
-    if kind == "zombie":
-        for zx in (850, 1000):
-            stick(d, zx, 520, color=(60,200,80), swing=-swing)
-            d.text((zx,300), "ZOMBIE", fill=(60,255,80), font=SMALL, anchor="mm")
-    if kind == "cave":
-        for ox,oy in [(850,430),(1000,470),(720,480)]:
-            d.rectangle([ox,oy,ox+70,oy+70], fill=(90,90,90), outline="white")
-            d.ellipse([ox+18,oy+18,ox+52,oy+52], fill=(220,180,160))
-    if kind == "lava":
-        d.rectangle([760,500,1240,620], fill=(255,90,0))
-        d.polygon([(950,300),(1010,380),(950,460),(890,380)], fill=(80,230,255), outline="white")
-        d.text((950,250), "DIAMOND", fill=(80,230,255), font=SMALL, anchor="mm")
-    if kind == "pro":
-        d.rectangle([x-42,318,x+42,355], fill=(80,220,255))
-        d.rectangle([x-45,420,x+45,480], fill=(80,220,255))
-
-    stick(d, x, 520, swing=swing, sword=(kind in ("zombie","pro")))
-
-    # hearts
-    for i in range(5):
-        d.text((40+i*45,125), "♥", fill=(255,40,60), font=BIG)
-
-    d.rectangle([0,0,W,100], fill=(0,0,0))
-    d.text((W//2,50), title, fill="white", font=BIG, anchor="mm")
-    d.text((W//2,685), "@StickmanMotivation", fill="white", font=SMALL, anchor="mm")
+        d.ellipse([1120,35,1210,125],fill=(255,230,80))
+    for cx,cy in clouds:
+        x=(cx-frame*2)%1400-100; d.rounded_rectangle([x,cy,x+170,cy+36],radius=18,fill=(255,255,255) if style!="raat" else (60,60,90))
+    if style=="barish":
+        for i in range(90):
+            x=(i*137+frame*18)%W; y=(i*91+frame*28)%620; d.line([x,y,x-8,y+28],fill=(170,210,255),width=3)
+    island(d,60,470,8); island(d,900,470,8); island(d,500,545,6)
+    for i in range(9):
+        if t>18+i*0.7: block(d,380+i*40,470)
+    d.rectangle([120,422,250,450],fill=BLUE,outline="white",width=3)
+    d.rectangle([1010,422,1140,450],fill=GREEN,outline="white",width=3)
+    swing=int(26*math.sin(frame/2.5))
+    red=300+max(0,min(430,(t-30)*45)); green=960-max(0,min(330,(t-12)*35))
+    stick(d,205,470,BLUE,-swing); stick(d,red,470,RED,swing); stick(d,green,470,GREEN,-swing)
+    yel_y=545 if t<24 else 470+(int((t-31)*190) if 31<t<34 else 0)
+    if t<34: stick(d,430+max(0,min(270,(t-24)*42)),yel_y,YELLOW,swing)
+    for a,b,text,color in dialogues:
+        if a<=t<b:
+            d.rectangle([0,612,W,720],fill=(0,0,0)); d.text((W//2,666),text,fill=color,font=BIG,anchor="mm")
+    d.text((W//2,34),kahani.upper(),fill="white",font=NAME,anchor="mm",stroke_width=3,stroke_fill="black")
     img.save(f"frames/{frame:05d}.png")
-
-subprocess.run(["ffmpeg","-y","-framerate",str(FPS),"-i","frames/%05d.png",
-                "-c:v","libx264","-pix_fmt","yuv420p","video.mp4"], check=True)
-print("V2 video ban gayi")
+subprocess.run(["ffmpeg","-y","-framerate",str(FPS),"-i","frames/%05d.png","-c:v","libx264","-pix_fmt","yuv420p","video.mp4"],check=True)
+print("Ban gayi:",kahani,style)
